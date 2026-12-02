@@ -14,6 +14,7 @@ from .hotkeys import HotkeyManager
 from .overlay import RecordingOverlay
 from .recorder import Recorder
 from .transcriber import transcribe
+from .foreground import blocked_paste_target
 from .injector import ClipboardError, inject_text
 
 
@@ -223,10 +224,17 @@ class VoiceDictation:
         try:
             result = transcribe(wav_bytes, self.language, self.model)
             if result.text.strip():
-                try:
-                    inject_text(result.text, press_enter=self._press_enter)
-                except ClipboardError as e:
-                    logger.paste_error(e)  # still logged below, so Ctrl+Shift+R can re-paste it
+                # Never auto-paste into a chat app: the user may have switched to it
+                # while talking to another window. The text is still logged below.
+                blocked = blocked_paste_target()
+                if blocked:
+                    logger.paste_blocked(blocked)
+                    winsound.Beep(300, 250)  # low, long beep = blocked
+                else:
+                    try:
+                        inject_text(result.text, press_enter=self._press_enter)
+                    except ClipboardError as e:
+                        logger.paste_error(e)  # still logged below, so Ctrl+Shift+R can re-paste it
 
                 # Log to terminal
                 logger.transcription_result(

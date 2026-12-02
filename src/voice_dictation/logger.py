@@ -120,6 +120,14 @@ def paste_error(error: Exception) -> None:
     )
 
 
+def paste_blocked(target: str) -> None:
+    print(
+        f"  {_DIM_WHITE}{_timestamp()}{_RESET}  {_YELLOW}⊘ blocked{_RESET}"
+        f"  {_DIM}not pasted: {target} is in front — Ctrl+Shift+R pastes it where you want{_RESET}",
+        flush=True,
+    )
+
+
 def clipboard_restore_error(error: Exception) -> None:
     print(
         f"  {_DIM_WHITE}{_timestamp()}{_RESET}  {_YELLOW}⚠ clipboard{_RESET}"

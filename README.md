@@ -37,6 +37,8 @@ voice-dictation
 4. Press `Ctrl+Shift+Space` again (beep = stopped)
 5. Text is transcribed and pasted at your cursor
 
+The automatic paste is refused when WhatsApp (the desktop app, or WhatsApp Web in a browser) is in front: a dictation meant for another window never lands in a chat. A low, long beep marks it; the text is saved, and `Ctrl+Shift+R` pastes it wherever you want, WhatsApp included. The list of blocked apps is `PASTE_BLOCKED_*` in `config.py`.
+
 ## Models
 
 | Model | Cost/min | Notes |
