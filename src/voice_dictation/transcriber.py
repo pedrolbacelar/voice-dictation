@@ -50,18 +50,25 @@ def _extract_tokens(usage) -> tuple[int | None, int | None, int | None]:
     return None, None, None
 
 
-def transcribe(wav_bytes: bytes, language: str, model: str) -> TranscriptionResult:
-    """Send WAV audio to OpenAI transcription API and return result with metadata."""
+def transcribe(
+    wav_bytes: bytes, language: str, model: str, prompt: str | None = None
+) -> TranscriptionResult:
+    """Send WAV audio to OpenAI transcription API and return result with metadata.
+
+    `prompt` is an optional vocabulary hint (names and terms the audio uses).
+    """
     client = _get_client()
     audio_file = io.BytesIO(wav_bytes)
     audio_file.name = "recording.wav"
     audio_duration = _wav_duration(wav_bytes)
 
     t0 = time.perf_counter()
+    extra = {"prompt": prompt} if prompt else {}
     response = client.audio.transcriptions.create(
         model=model,
         file=audio_file,
         language=language,
+        **extra,
     )
     latency = time.perf_counter() - t0
 

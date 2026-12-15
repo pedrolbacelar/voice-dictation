@@ -20,6 +20,7 @@ dependencies = [
 
 [project.scripts]
 voice-dictation = "voice_dictation.app:main"
+voice-dictation-file = "voice_dictation.file_transcriber:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

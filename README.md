@@ -114,3 +114,17 @@ src/voice_dictation/
 - Python 3.11+
 - Windows (uses Win32 APIs for clipboard and winsound)
 - OpenAI API key
+
+## Transcribing an audio file
+
+The app records from the microphone. To transcribe a recording that already exists (a meeting, a voice note), use the file command, which goes through the same API and key:
+
+```
+voice-dictation-file "C:\path\meeting.m4a" --vocabulary "SSW, CTRC, Omnilink"
+```
+
+It writes `<audio>.transcript.md` beside the audio (or `--out <file>`), with a time mark at the start of each part. `--vocabulary` takes the names and terms the audio uses and improves the spelling of proper nouns. `--model` and `--language` default to the first entries of `config.py`. It needs `ffmpeg` on the PATH.
+
+Long audio is cut automatically into parts of about 120 seconds, each cut placed at the quietest instant within 15 seconds of the boundary, so no word is split. A part that repeats a sentence, returns far less or far more text than its duration predicts, or echoes the vocabulary hint is cut in half and transcribed again; what still looks wrong is marked `(check: ...)` in the file and listed at the end of the run.
+
+Why 120 seconds, measured on 2026-12-15 on a 10-minute stretch of a meeting, with `gpt-4o-mini-transcribe`: at 60 seconds the model dropped short turns of the conversation; at 240 seconds it looped on a sentence; sent whole, it came back shorter. `gpt-4o-transcribe` at 120 seconds wrote some passages better but dropped the last 90 seconds and returned the vocabulary hint as if it were speech, so the default stays on the mini model.
