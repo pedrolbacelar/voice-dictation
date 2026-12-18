@@ -1,8 +1,9 @@
 """Which application owns the window in the foreground (Win32).
 
-Used to refuse the automatic paste into apps where a stray dictation does harm:
-the user starts talking to one window, switches to WhatsApp meanwhile, and the
-transcription (plus Enter) would land in a chat. See config.PASTE_BLOCKED_*.
+Used to refuse the automatic paste everywhere but a short list of apps: the
+user starts talking to one window, switches to another meanwhile, and the
+transcription (plus Enter) would land in a chat or a form. Only the apps in
+config.PASTE_ALLOWED_PROCESSES receive it.
 """
 
 import ctypes
@@ -20,10 +21,6 @@ user32.GetForegroundWindow.argtypes = []
 user32.GetForegroundWindow.restype = wt.HWND
 user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
 user32.GetWindowThreadProcessId.restype = wt.DWORD
-user32.GetWindowTextLengthW.argtypes = [wt.HWND]
-user32.GetWindowTextLengthW.restype = ctypes.c_int
-user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
-user32.GetWindowTextW.restype = ctypes.c_int
 
 kernel32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
 kernel32.OpenProcess.restype = wt.HANDLE
@@ -52,34 +49,21 @@ def _process_name(hwnd: int) -> str:
         kernel32.CloseHandle(handle)
 
 
-def _window_title(hwnd: int) -> str:
-    length = user32.GetWindowTextLengthW(hwnd)
-    buffer = ctypes.create_unicode_buffer(length + 1)
-    user32.GetWindowTextW(hwnd, buffer, length + 1)
-    return buffer.value
+def blocked_target(process: str) -> str | None:
+    """Label of the app that owns this window when the paste is refused, else None.
 
-
-def blocked_target(process: str, title: str) -> str | None:
-    """Label of the blocked app for this window, or None when pasting is allowed.
-
-    Blocked: a desktop app listed in PASTE_BLOCKED_PROCESSES, or a browser
-    (PASTE_BLOCKED_BROWSERS) whose active tab title has a PASTE_BLOCKED_TITLE_WORDS
-    word, which is how WhatsApp Web (and the Store build's WebView2 window) shows up.
+    Allowed: only the executables in PASTE_ALLOWED_PROCESSES. A window whose
+    process cannot be read is refused too: when in doubt, the text is not pasted.
     """
     process = process.lower()
-    if process in config.PASTE_BLOCKED_PROCESSES:
-        return config.PASTE_BLOCKED_PROCESSES[process]
-    if process in config.PASTE_BLOCKED_BROWSERS:
-        lowered = title.lower()
-        for word, label in config.PASTE_BLOCKED_TITLE_WORDS.items():
-            if word in lowered:
-                return label
-    return None
+    if process in config.PASTE_ALLOWED_PROCESSES:
+        return None
+    return process.removesuffix(".exe") or "an unknown app"
 
 
 def blocked_paste_target() -> str | None:
-    """Label of the blocked app in the foreground, or None when pasting is allowed."""
+    """Label of the app in the foreground when the paste is refused, else None."""
     hwnd = user32.GetForegroundWindow()
     if not hwnd:
-        return None
-    return blocked_target(_process_name(hwnd), _window_title(hwnd))
+        return "no window"
+    return blocked_target(_process_name(hwnd))

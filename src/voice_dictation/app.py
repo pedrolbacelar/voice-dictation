@@ -224,8 +224,9 @@ class VoiceDictation:
         try:
             result = transcribe(wav_bytes, self.language, self.model)
             if result.text.strip():
-                # Never auto-paste into a chat app: the user may have switched to it
-                # while talking to another window. The text is still logged below.
+                # Auto-paste only into the allowed apps (config.PASTE_ALLOWED_PROCESSES):
+                # the user may have switched windows while talking. The text is
+                # still logged below.
                 blocked = blocked_paste_target()
                 if blocked:
                     logger.paste_blocked(blocked)
